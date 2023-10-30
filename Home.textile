@@ -1,0 +1,171 @@
+h1. Power Architecture(tm) 32-bit Application Binary Interface Supplement - AmigaOS 
+
+h2. Revision History
+
+|_. Version |_. Date       |_. Author    |_. Comment |
+|=. 1.0     | 2023-10-20 | migthymax | Initial approach to document the PPC 32bit AmigaOS ABI |
+
+h1. Table of content
+
+* "Preface":#Preface
+** "Intention":#Intention
+* "Introduction":#Introduction
+* "Object Files":#Object-Files
+** "ELF Header":#ELF-Header
+** "Special Sections":#Special-Sections
+** "Symbol Table":#Symbol-Table
+*** "Marker Symbols":#Marker-Symbols
+*** "Entry Symbol":Entry-Symbol
+*** "Small Data Model Symbol":Small-Data-Model-Symbol
+*** "Additional Information":Additional-Information
+** "Other Odds and Bits":Other-Odds-and-Bits
+
+h2. Preface
+
+h3. Intention
+
+This document is an approach to document the AmigaOS 32bit PPC ABI (shorten with @pcc-amigaos@). Doing so came out of need to understand the @pcc-amigaos@ target, and having not found a single source of documentation. There are information scatter around the internet in forums and porting progress. But they describe just a tiny bit, or it is hard to get the whole picture from the source. The document tries to give a complete picture of the specific needs of @pcc-amigaos@, as single source of documentation. 
+
+Special thanks goes to the following members of various formuns for giving motivation and helpful insight information (in no participator order):
+
+* afxgroup
+* elfpipe
+* futura
+* joerg
+* kas1e
+* rij324
+* walkero
+* and many more, which I forget to mention (sorry)
+
+h2. Introduction
+
+To understand the Application Binary Interface used by @ppc-amigaos@ a couple of documents needs to  considered: 
+
+The System V Application Binary Interface, or System V ABI, defines a system interface for compiled application programs. Its purpose is to establish a standard binary interface for application programs on systems that implement the interfaces defined in the System V Interface Definition, Issue 3. This includes systems that have implemented UNIX System V Release 4.
+
+The System V Application Binary Interface e500 Processor Supplement (e500 Processor ABI Supplement) described in "PowerPC(tm) e500 Application Binary Interface User's Guide":https://www.nxp.com/docs/en/reference-manual/E500ABIUG.pdf ("local copy":E500ABIUG.pdf) is a supplement to the generic System V ABI and contains information specific to System V implementations built on the e500 Architecture. The generic System V ABI and this supplement together constitute a complete System V Application Binary Interface specification for systems that implement the e500 architecture of the e500 processor family.
+
+The "Power Architecture(tm) 32.bit Application Binary Interface Supplement 1.0 - Linux(r) & Embbedded":https://example61560.files.wordpress.com/2016/11/powerpc_abi.pdf ("local copy":powerpc_abi-pdf) is the processor-specific supplement for use with ELF on 32-bit Power Architecture processor systems.
+
+This document is the AmigaOS specific supplement for use with ELF on 32-bit big-endian Power Architecture process systems. 
+
+h2. Object Files
+
+h3. ELF Header
+
+The _targetOS_ member of the ELF Header *cannot* identify the target operation system ABI, because @ppc-amigaos@ has not been assigned a dedicated value. Thus this value is ignored to identify an object file for @ppc-amigaos@. Instead a marker symbol is used. See chapter "Marker Symbols":#Marker%20Symbols for further information.
+
+As known, currently the dynamic linker does ignore this field and the marker symbol. It just assumes the loaded object file is for the @ppc-amigaos@ target. Hence the marker and _targetOS_ fieled is just used by the linker and its tool.
+
+The _entry_ member of the ELF Header has a fixed start address of 0x01000000. Even that it is not needed for @ppc-amigaos@, because all programs runs in a shared address model. Thus during loading the program always gets relocated. So the start address will never fit. Instead the dynamic linker uses the @_start@ symbol to find the entry point from where the process starts executing. 
+
+h4. Additional Information
+
+The start address has not always been 0x01000000. Before the change it had the zero value as start address. The change of the start address to none zero had unexpected side effect of the profiling executable. Profiling is a complex tasks, and divers binaries, API, etc has to support it. And an old c libraries expected that the start address will always be zero, and thus profiling broke.
+
+h4. References:
+
+ * "Comment #47 of thread 'Is gprof ever works on os4 ? It is! And can be still!'":https://www.amigans.net/modules/newbb/viewtopic.php?post_id=128298#forumpost128298
+
+h3. Special Sections
+
+The _.rodata_ section has to be explicitly placed in a segment so that the current available dynamic linker (elf.library V53.30) can load the executable, so that it can be executed without an crash.
+Normally the _.rodata_ section is directly placed in the same segment after where _.text_ and optional _.plt_ is. For @ppc-amigaos@ this is not acceptable. The _.rodata_ section cannot be in an segment being marked as executable, and it must be the first section in the segment following the segment having _.text_ and optional _.plt_. Thus _.text_ and optional _.plt_ are the last section in the segment before the segment with _.rodata_.
+The _.rodata_ section can have additional section in its segment, as long _.rodata_ is the first section and the other section can live with that the  segment is flagged as read only.
+
+h3. Symbol Table
+
+h4. Marker Symbols
+
+There two marker symbols used. One for executable, object files and the other for sobjs.
+
+Executable, object files
+
+The marker symbol @__amigaos4__@ for executable is necessary because there is no distinct valued defined for identifying the @ppc-amigaos@ target in the "ELF Header":#ELF-Header. I even think this is ignored by the dynamic linker, this marker symbol is required by the linker, so that the linker can identify the target from the file. 
+
+Sobjs 
+
+The marker symbol @DT_AMIGAOS_DYNVERSION@ for sobjs files has a twofold functionality. First it is used to identify that the sobj file targets @ppc-amigaos@, because of the same reason like the @__amigaos4__@ symbol for executable. A sobj file might even have an @__amigaos4__@ symbol, to make really sure that it is targeting @ppc-amigaos@, but per se the @__amigaos4__@ is not needed for sobj files. The other proposes of the @DT_AMIGAOS_DYNVERSION@ symbol is to tell the dynamic linker to which version of the sobj support for @ppc-amigaos@ is adheres to. Currently it is version 2, the previously version was only used during developing and isn't used today in real life systems. 
+
+h4. Entry Symbol
+
+The symbol @_start@ symbol is used to determine the entry point of the executable. That is needed because on @ppc-amigaos@, all executable shares the same address space, thus the assumed entry point from the ELF header might be taken by another executable. On same time this means that all executables are relocated during the loading by the dynamic linker.  Furthermore the strip command isn't allowed to strip relocations and symbols which are needed by @ppc-amigaos@.
+
+h4. Small Data Model Symbol
+
+The symbol @_SDA_BASE_@ defines the small data area base. An address relativ to which all data is access with 16bit offset. The address is stored in register r13. This symbols is only needed if the executable is compiled to use the small data model, which is enabled with ??TODO??. It has the limitation that the data muss fit within 64k. On the @ppc-amigaos@ target even exits another addressing schema, named shortened baserel, which works in a similar way like the small data model, but doesn't have the limitation of that data must fit within 64k. Probably the small data model even work with sobjs file, and the baserel model might not. But I don't know why this symbol must be present even in the case that the small data model *isn't* used?
+
+h3. PPC marker
+
+There is even the symbol @__amigappc_@ used. But i think this is a relict and can be removed, because that PPC is the target can easily be detected by the ELF Header
+
+h4. Additional information
+
+Because strip per default removes all symbols from executables and object files, the marker symbols for these kind of files must survive a strip, else they cannot be processed further and/or not started by the dynamic linker. This requirement isn't needed for sobjs, because the defeult strip don't remove symbols from sobjs files. ??TODO: Verify that this correct???
+
+h3. Relocation Types
+
+h4. PPC-AmigaOS Specific Relocations
+
+For the @ppc-amigaos@ specific address model baserel, target specific relocation are needed:
+
+|_. Naem                  |_. Value |_. FIELD  |_. Calculation |
+|=. R_PPC_AMIGAOS_BREL    | @600@   | @word32@ |  ???? Help needed ???? |
+|=. R_PPC_AMIGAOS_BREL_LO | @601@   | @half16@ |  ???? Help needed ???? |
+|=. R_PPC_AMIGAOS_BREL_HI | @602@   | @half16@ |  ???? Help needed ???? |
+|=. R_PPC_AMIGAOS_BREL_HA | @603@   | @half16@ |  ???? Help needed ???? |
+
+??TODO:Based on the calculation additional explanation might be needed.??
+
+h2. Target specific
+
+h3. Base Relative Address Model
+
+Similar to the small data address model, but uses the register r2 to store the base address. 
+
+h3. Specific strip operation
+
+The default implementation of the @--strip-all@ parameter, does remove all symbols from the output file. As mention in the chapter "Marker Symbols"#Marker-Symbols this needs to adjusted for the @ppc-amigaos@ target. The mention symbols from the chapter must survive a strip run. Additional during a @--srip-all@ run undefined symbols are kept too.
+
+Furthermore there is a @ppc-amigaos@ target specific strip operation named @--strip_unneeded_rel_relocs@. This option can be explicitly called, which requires a @--strip-all@ run. If enabled as the name states, it removes unneeded relative relocations. Disabled by default.
+
+From a comment:
+If the symbol refers to a stripped section, we still want to keep it, e.g., _SDA_BASE_ TODO: We should perhaps output a warning or add another option to trigger this behaviour. FIXME: The section to which symbol refers must be adjusted as well
+
+h4. References:
+
+ * "Comment #304 of thread 'gcc 9 and 10'"https://www.amigans.net/modules/newbb/viewtopic.php?post_id=142371#forumpost142371"
+
+h2. Other Odds and Bits
+
+h3. Pointer Equality 
+
+The pointer equality between executables and sobjs is not working with current public dynamic linker (elf.library v53.30). The case for that is two fold. Once the binutils for the @ppc-amigaos@ target <= v2.40, explicitly hinder this with the modification, that the value of the function pointer symbol is not allowed to be zero. It must have a value calculated by the linker. Additional the dynamic linker cannot handle function pointer symbol having a value zero. It just uses the value found in the symbol entry. And a value of zero leads to a crash. Using a found none zero value complies with the ABI. But not being able to handle a zero value don't comply with the ABI. A zero value indicates that the dynamic linker must resolves the function pointer. Doing so by the dynamic linker guaranties that function pointer values are equal between executables and sobjs files. 
+Newer version on binutils and elf.library will comply more with the ABI and thus offer pointer equality.
+
+h3. Keep Unused Section Symbol
+
+The define @TARGET_KEEP_UNUSED_SECTION_SYMBOL@ has been introduced by the new binutils and is define to be @true@. The comment above state the line in @elf32-ppc.c:25@ that it used used by the linux kernel and tells the assembler to generated even symbols which seems unused. If enabled it works for the @ppc-amigaos@ target, but I don't understand if it has possible side effects.
+
+h3. GOT Is Marked As Executable
+
+The GOT is marked to be executable for the @ppc-amigaos@ target. That is in common with the @ppc-vxworks@ target, thus something which even is required by other targets. The explanation for the @pcc-vxworks@ target is that the GOT can contained the @blrl@ instruction. The only difference to @pcc-vxworks@ target is, that it additional flag the section with @SEC_CODE@. Which somehow makes sense. I don't know if that is really the same reason for @ppc-amigaos@ having it that way, or if there is another reason to have executable.
+
+h3. Dynamic Sections Are Read-Only
+
+If the target is @ppc-amigaos@ all ??TODO:verifiy?? dynamic section in the out file are flagged being read only. Why?
+
+h3. Eliminate Copy Relocations
+
+For the target @ppc-amigaos@ the elimination of copy relocations is disabled? This is even true for the @ppc-vxworks@ target, which in a comment even state that it cannot have dynamic relocations (other than copy and jump slot relocations) in an executable) Why? What are copy relocations. Hint @ELIMINATE_COPY_RELOCS@
+
+h3. Constructor List 
+
+The @ldctor_build_sets@ method in @ldctor.c:198@ is used by the linker to build the constructor list. For the target is @ppc-amigaos@ it always performed to build the list, even for already defined symbols. Which might happen if it is called from collect, and thus the sets may already have been build.
+
+Constructors must be relocatable for the @ppc-amigaos@ target.
+
+h3. Default linking
+
+The default for linking for target @ppc-amigaos@ is to link statically. Additional even relocatable files are marked as being executable, not just executables.
+
