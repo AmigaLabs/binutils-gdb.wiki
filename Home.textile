@@ -5,6 +5,7 @@ h2. Revision History
 |_. Version |_. Date       |_. Author    |_. Comment |
 |=. 1.0     | 2023-10-20 | migthymax | Initial approach to document the PPC 32bit AmigaOS ABI |
 |=. 1.1     | 2023-10-29 | FlynnTheAvatar | Small typo and grammar fixes |
+|=. 1.2     | 2023-10-29 | rjd324 | Small typo and grammar fixes |
 
 h1. Table of content
 
@@ -19,28 +20,28 @@ h1. Table of content
 *** "Entry Symbol":Entry-Symbol
 *** "Small Data Model Symbol":Small-Data-Model-Symbol
 *** "Additional Information":Additional-Information
-** "Other Odds and Bits":Other-Odds-and-Bits
+** "Other Oddities":Other-Oddities
 
 h2. Preface
 
 h3. Intention
 
-This document is an approach to document the AmigaOS 32bit PPC ABI (shorten with @pcc-amigaos@). Doing so came out of need to understand the @pcc-amigaos@ target and having not found a single source of documentation. There is information scattered around the internet in forums and porting progress. But they describe just a tiny bit, or it is hard to get the whole picture from the source. The document tries to give a complete picture of the specific needs of @pcc-amigaos@, as single source of documentation.
+This article is an attempt to further understand and document the AmigaOS 32bit PPC ABI (shorten with @pcc-amigaos@); inspired, in no small part, due to a lack of existing documentation that is publicly available. There is information scattered around the internet in forums and porting progress, but, they describe just a tiny bit and it is hard to get the whole picture from the source. This document tries to give a complete picture of the specific needs of @pcc-amigaos@ as single source of documentation.
 
-Special thanks go to the following members of various forums for giving motivation and helpful insight information (in no participator order):
+Special thanks go to the following members of various forums for giving motivation and helpful insight information (in no particular order):
 
 * afxgroup
 * elfpipe
 * futura
 * joerg
 * kas1e
-* rij324
+* rjd324
 * walkero
 * and many more, which I forget to mention (sorry)
 
 h2. Introduction
 
-To understand the Application Binary Interface used by @ppc-amigaos@ a couple of documents needs to  consider:
+To understand the Application Binary Interface used by @ppc-amigaos@ other documents also need to be considered:
 
 The System V Application Binary Interface, or System V ABI, defines a system interface for compiled application programs. Its purpose is to establish a standard binary interface for application programs on systems that implement the interfaces defined in the System V Interface Definition, Issue 3. This includes systems that have implemented UNIX System V Release 4.
 
@@ -137,11 +138,11 @@ h4. References:
 
  * "Comment #304 of thread 'gcc 9 and 10'"https://www.amigans.net/modules/newbb/viewtopic.php?post_id=142371#forumpost142371"
 
-h2. Other Odds and Bits
+h2. Other Oddities
 
 h3. Pointer Equality
 
-The pointer equality between executables and sobjs is not working with current public dynamic linker (elf.library v53.30). The case for that is twofold. Once the binutils for the @ppc-amigaos@ target <= v2.40, explicitly hinder this with the modification, that the value of the function pointer symbol is not allowed to be zero. It must have a value calculated by the linker. Additionally, the dynamic linker cannot handle function pointer symbol having a value zero. It just uses the value found in the symbol entry. And a value of zero leads to a crash. Using a found non-zero value follows the ABI. But not being able to handle a zero value don't comply with the ABI. A zero value indicates that the dynamic linker must resolve the function pointer. Doing so by the dynamic linker guaranties that function pointer values are equal between executables and sobjs files.
+The pointer equality between executables and sobjs is not working with current public dynamic linker (elf.library v53.30). The case for that is twofold. Firstly, the binutils, for the @ppc-amigaos@ target <= v2.40, explicitly hinder this with the modification that the value of the function pointer symbol is not allowed to be zero. It must have a value calculated by the linker. Secondly, the dynamic linker cannot handle function pointer symbol having a value zero. It just uses the value found in the symbol entry. And a value of zero leads to a crash. Using a found non-zero value follows the ABI. But not being able to handle a zero value don't comply with the ABI. A zero value indicates that the dynamic linker must resolve the function pointer. Doing so by the dynamic linker guaranties that function pointer values are equal between executables and sobjs files.
 The newer version on binutils and elf.library will comply more with the ABI and thus offer pointer equality.
 
 h3. Keep Unused Section Symbol
