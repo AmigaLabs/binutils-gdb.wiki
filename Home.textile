@@ -64,8 +64,11 @@ The _entry_ member of the ELF Header has a fixed start address of 0x01000000. Ev
 
 h4. Additional Information
 
-The start address has not always been 0x01000000. Before the change it had the value zero as start address. The change of the start addresses to be non-zero had unexpected side effects of the profiling executable. Profiling is a complex task, and diverse binaries, API, and so on must support it. And an old c library expected that the start address will always be zero, and thus profiling broke.
+The start address has not always been 0x01000000. Till the SDK 53.3 (out in 2008), the start address had the value 0x00000000. Then when shared objects (.so) support were added in said SDK 53.3, it were necessary to change start address to anything else, since these did add a .plt section, potentially in front of the .text (which means 0 as text base address was no longer working). So while start address is a placeholder, it shouldn't be 0x00000000 at least.
 
+That change of the start addresses to be non-zero had unexpected side effects of the profiling executable: Profiling is a complex task, and diverse binaries, API, and so on must support it. And while current C libraries for OS4 such as CLIB2 and NewLIB had profiling code supporting "gprof" (by generating gmon.out and using performance.monitor feature of kernel) , code were hard-coded and expected that the start address was always zero. Thus profiling were broken for a long time, until it were rewritten for new CLIB4, to not depending on hard-coded values of the start address.
+
+ 
 h4. References:
 
  * "Comment #47 of thread 'Is gprof ever works on os4 ? It is! And can be still!'":https://www.amigans.net/modules/newbb/viewtopic.php?post_id=128298#forumpost128298
