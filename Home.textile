@@ -7,6 +7,7 @@ h2. Revision History
 |=. 1.1     | 2023-10-29 | FlynnTheAvatar | Small typo and grammar fixes |
 |=. 1.2     | 2023-10-29 | rjd324 | Small typo and grammar fixes |
 |=. 1.3     | 2023-10-30 | migthymax | Added local copies of external linked PDF |
+|=. 1.4     | 2023-10-31 | kas1e | Updated part about start address |
 
 h1. Table of content
 
