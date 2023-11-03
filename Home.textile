@@ -117,10 +117,10 @@ h4. PPC-AmigaOS Specific Relocations
 For the @ppc-amigaos@ specific address model baserel, target specific relocation are needed:
 
 |_. Naem                  |_. Value |_. FIELD  |_. Calculation |
-|=. R_PPC_AMIGAOS_BREL    | @600@   | @word32@ |  ???? Help needed ???? |
-|=. R_PPC_AMIGAOS_BREL_LO | @601@   | @half16@ |  ???? Help needed ???? |
-|=. R_PPC_AMIGAOS_BREL_HI | @602@   | @half16@ |  ???? Help needed ???? |
-|=. R_PPC_AMIGAOS_BREL_HA | @603@   | @half16@ |  ???? Help needed ???? |
+|=. R_PPC_AMIGAOS_BREL    | @210@   | @word32@ |  ???? Help needed ???? |
+|=. R_PPC_AMIGAOS_BREL_LO | @211@   | @half16@ |  ???? Help needed ???? |
+|=. R_PPC_AMIGAOS_BREL_HI | @212@   | @half16@ |  ???? Help needed ???? |
+|=. R_PPC_AMIGAOS_BREL_HA | @213@   | @half16@ |  ???? Help needed ???? |
 
 ??TODO:Based on the calculation additional explanation might be needed.??
 
