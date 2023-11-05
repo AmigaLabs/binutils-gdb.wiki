@@ -9,6 +9,12 @@ h2. Revision History
 |=. 1.3     | 2023-10-30 | migthymax | Added local copies of external linked PDF |
 |=. 1.4     | 2023-10-31 | kas1e | Updated part about start address |
 |=. 1.5     | 2023-11-03 | migthmax | Updated BREL relocation values upon frank (vbcc) comments |
+|=. 1.6     | 2023-11-05 | migthmax | Updated Table of content, Small data model
+From frank (vbcc) comments:
+- corrected targetOS meber to e_ident[EI_OSABI]
+- added information about @__amigaos4__@ symbol
+- added information about @_SDA_BASE_@ symbol
+- added information about Baserel & Relocations |
 
 h1. Table of content
 
@@ -22,8 +28,21 @@ h1. Table of content
 *** "Marker Symbols":#Marker-Symbols
 *** "Entry Symbol":Entry-Symbol
 *** "Small Data Model Symbol":Small-Data-Model-Symbol
+*** "PPC marker":PPC-marker
 *** "Additional Information":Additional-Information
+** "Relocation Types":Relocation-Types
+*** "PPC-AmigaOS Specific Relocations":PPC-AmigaOS-Specific-Relocations
+* "Target specific":Target-specific
+** "Base Relative Address Model":Base-Relative-Address-Model
+** "Specific strip operation":Specific-strip-operation
 ** "Other Oddities":Other-Oddities
+*** "Pointer Equality":Pointer-Equality
+*** "Keep Unused Section Symbol":Keep-Unused-Section-Symbol
+*** "GOT Is Marked as Executable":GOT -Is-Marked-as-Executable
+*** "Dynamic Sections Are Read-Only":Dynamic-Sections-Are-Read-Only
+*** "Eliminate Copy Relocations":Eliminate -Copy-Relocations
+*** "Constructor List":Constructor-List
+*** "Default linking":Default-linking
 
 h2. Preface
 
@@ -58,11 +77,11 @@ h2. Object Files
 
 h3. ELF Header
 
-The _targetOS_ member of the ELF Header *cannot* identify the target operation system ABI, because @ppc-amigaos@ has not been assigned a dedicated value. Thus, this value is ignored to identify an object file for @ppc-amigaos@. Instead, a marker symbol is used. See chapter "Marker Symbols":#Marker%20Symbols for further information.
+The @e_ident[EI_OSABI]@ member of the ELF Header *cannot* identify the target operation system ABI, because @ppc-amigaos@ has not been assigned a dedicated value. Thus, this value is ignored to identify an object file for @ppc-amigaos@. Instead, a marker symbol is used. See chapter "Marker Symbols":#Marker%20Symbols for further information.
 
 As know, currently the dynamic linker does ignore this field and the marker symbol. It just assumes the loaded object file is for the @ppc-amigaos@ target. Hence the marker and _targetOS_ field is just used by the linker and its tool.
 
-The _entry_ member of the ELF Header has a fixed start address of 0x01000000. Even that it is not needed for @ppc-amigaos@, because all programs run in a shared address model. Thus, during loading the program always gets relocated. So, the start address will never fit. Instead, the dynamic linker uses the @_start@ symbol to find the entry point from where the process starts executing.
+The @entry@ member of the ELF Header has a fixed start address of 0x01000000. Even that it is not needed for @ppc-amigaos@, because all programs run in a shared address model. Thus, during loading the program always gets relocated. So, the start address will never fit. Instead, the dynamic linker uses the @_start@ symbol to find the entry point from where the process starts executing.
 
 h4. Additional Information
 
@@ -89,7 +108,7 @@ There are two marker symbols used. One for executable, object files and the othe
 
 Executable, object files
 
-The marker symbol @__amigaos4__@ for executable is necessary because there is no distinct value defined for identifying the @ppc-amigaos@ target in the "ELF Header":#ELF-Header. I even think this is ignored by the dynamic linker, this marker symbol is required by the linker, so that the linker can identify the target from the file.
+The marker symbol @__amigaos4__@ for executable is necessary because there is no distinct value defined for identifying the @ppc-amigaos@ target in the "ELF Header":#ELF-Header. I even think this is ignored by the dynamic linker, this marker symbol is required by the linker, so that the linker can identify the target from the file. Thus @__amigaos4__@ symbol must be protected against stripping.
 
 Sobjs
 
@@ -101,9 +120,10 @@ The symbol @_start@ symbol is used to determine the entry point of the executabl
 
 h4. Small Data Model Symbol
 
-The symbol @_SDA_BASE_@ defines the small data area base. An address relative to which all data is accessed with 16bit offset. The address is stored in register r13. This symbol is only needed if the executable is compiled to use the small data model, which is enabled with ??TODO??. It has the limitation that the data must fit within 64k. On the @ppc-amigaos@ target even exits another addressing schema, named shortened baserel, which works in a similar way like the small data model, but doesn't have the limitation of that data must fit within 64k. Probably the small data model even work with sobjs file, and the baserel model might not. But I don't know why this symbol must be present even in the case that the small data model *isn't* used?
+The symbol @_SDA_BASE_@ defines the small data area base. An address relative to which all data is accessed with 16bit offset. The address is stored in register r13. This symbol is only needed if the executable is compiled to use the small data model, which is enabled with @-msdata@ for the gcc. It has the limitation that the data must fit within 64k. On the @ppc-amigaos@ target even exits another addressing schema, named shortened baserel, which works in a similar way like the small data model, but doesn't have the limitation of that data must fit within 64k. Probably the small data model even work with sobjs file, and the baserel model might not. 
+@_SDA_BASE_@ should be defined by the linker script, so there shouldn't be any problem. Indeed, you don't need it when there are no small-data addressing modes in the whole executable. But usually you have that somewhere, for example in the startup-code, which always sets up small-data even when the main program doesn't use it.
 
-h3. PPC marker
+h4. PPC marker
 
 There is even the symbol @__amigappc_@ used. But I think this is a relict and can be removed, because that PPC is the target can easily be detected by the ELF Header
 
@@ -115,21 +135,25 @@ h3. Relocation Types
 
 h4. PPC-AmigaOS Specific Relocations
 
-For the @ppc-amigaos@ specific address model baserel, target specific relocation are needed:
+For the @ppc-amigaos@ specific address model baserel, target specific relocation are needed, which are based upon the @.data@ section, see "Base Relative Address Model":Base-Relative-Address-Model fro more information:
 
-|_. Naem                  |_. Value |_. FIELD  |_. Calculation |
-|=. R_PPC_AMIGAOS_BREL    | @210@   | @word32@ |  ???? Help needed ???? |
-|=. R_PPC_AMIGAOS_BREL_LO | @211@   | @half16@ |  ???? Help needed ???? |
-|=. R_PPC_AMIGAOS_BREL_HI | @212@   | @half16@ |  ???? Help needed ???? |
-|=. R_PPC_AMIGAOS_BREL_HA | @213@   | @half16@ |  ???? Help needed ???? |
+<pre><code>BREL relocation = Symbol + Addend - .data</code></pre>
 
-??TODO:Based on the calculation additional explanation might be needed.??
+|_. Name                  |_. Value |_. FIELD  |_. Calculation of Addend |
+|=. R_PPC_AMIGAOS_BREL    | @210@   | @word32@ |  @val@ |
+|=. R_PPC_AMIGAOS_BREL_LO | @211@   | @half16@ |  @val & 0xFFFF@ |
+|=. R_PPC_AMIGAOS_BREL_HI | @212@   | @half16@ |  @(val >> 16) & 0xFFFF@ |
+|=. R_PPC_AMIGAOS_BREL_HA | @213@   | @half16@ |  @{(val >> 16) & 0xFFFF) + {{val & 0x8000) >> 15 )@ |
+
+Sursprisingly it uses the base address of the @.data@ section and not the symbol @_DATA_BASE_@, which should be identical.
+There is also a function in elf.library (CopyDataSegment()), which can be used to make new copies for BREL-addressing. This was meant to be useful in reentrant programs or shared libraries.
 
 h2. Target specific
 
 h3. Base Relative Address Model
 
-Like the small data address model but uses the register r2 to store the base address.
+Like the small data address model but uses the register @r2@ to store the base address, and uses 32-bit offsets. The offsets are calculated relative to the start of the data segment, or symbol @_DATA_BASE_@.
+It seems that this adress model is broken, because the register @r2@ has been abused for other features, which interferes with the base realtive address model. Rumors are curculating that @r2@ has been used for tasks stuff and/or sobjs support.
 
 h3. Specific strip operation
 
