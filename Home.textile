@@ -15,6 +15,7 @@ From frank (vbcc) comments:
 - added information about @__amigaos4__@ symbol
 - added information about @_SDA_BASE_@ symbol
 - added information about Baserel & Relocations |
+|=. 1.7     | 2023-12-25 | migthmax | Updated Special Sections chapter regarding _.rodata_ section with information from Joerg and Oliver |
 
 h1. Table of content
 
@@ -96,9 +97,18 @@ h4. References:
 
 h3. Special Sections
 
-The _.rodata_ section must be explicitly placed in a segment so that the current available dynamic linker (elf.library V53.30) can load the executable, so that it can be executed without a crash.
-Normally the _.rodata_ section is directly placed in the same segment after where _.text_ and optional _.plt_ are. For @ppc-amigaos@ this is not acceptable. The _.rodata_ section cannot be in a segment being marked as executable, and it must be the first section in the segment following the segment having _.text_ and optional _.plt_. Thus _.text_ and optional _.plt_ are the last section in the segment before the segment with _.rodata_.
-The _.rodata_ section can have additional section in its segment, as long _.rodata_ is the first section and the other section can live with that the  segment is flagged as read only.
+Normally the _.rodata_ section is directly placed in the same segment after where _.text_ and optional _.plt_ are. For shared object (sobjs) targeting @ppc-amigaos@
+this is not acceptable. Any segment containing the _.rodata_ section will be treated differently, than other segments. Instead of loading the complete the segment
+into a single memory block, each section is individually loaded into separate memory blocks. This will break _.plt_if the section is in the same segment as ._rodata_. 
+Thus it is desired to place the _.rodata_ section a segment of its own so that the current available dynamic linker (elf.library V53.30) can load the executable, without
+resulting in crash during execution. The _.rodata_ section can have additional section in its segment, as long the segment is flagged as read only and not executable.
+
+The reason for this seems to be the support of 68k cross calls from/to the sobj. It seems that the _.rodata_ section contains 68k code.
+
+h4. References:
+
+ * "Comment #389 ff. of thread 'gcc 9 and 10'":https://www.amigans.net/modules/newbb/viewtopic.php?post_id=144308#forumpost144308
+
 
 h3. Symbol Table
 
