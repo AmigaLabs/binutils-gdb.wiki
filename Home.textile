@@ -16,6 +16,7 @@ From frank (vbcc) comments:
 - added information about @_SDA_BASE_@ symbol
 - added information about Baserel & Relocations |
 |=. 1.7     | 2023-12-25 | migthmax | Updated Special Sections chapter regarding _.rodata_ section with information from Joerg and Oliver |
+|=. 1.8     | 2024-01-07 | migthmax | Clarified some information with information from Frank Wille and fixed internal links |
 
 h1. Table of content
 
@@ -27,23 +28,23 @@ h1. Table of content
 ** "Special Sections":#Special-Sections
 ** "Symbol Table":#Symbol-Table
 *** "Marker Symbols":#Marker-Symbols
-*** "Entry Symbol":Entry-Symbol
-*** "Small Data Model Symbol":Small-Data-Model-Symbol
-*** "PPC marker":PPC-marker
-*** "Additional Information":Additional-Information
-** "Relocation Types":Relocation-Types
-*** "PPC-AmigaOS Specific Relocations":PPC-AmigaOS-Specific-Relocations
-* "Target specific":Target-specific
-** "Base Relative Address Model":Base-Relative-Address-Model
-** "Specific strip operation":Specific-strip-operation
-** "Other Oddities":Other-Oddities
-*** "Pointer Equality":Pointer-Equality
-*** "Keep Unused Section Symbol":Keep-Unused-Section-Symbol
-*** "GOT Is Marked as Executable":GOT -Is-Marked-as-Executable
-*** "Dynamic Sections Are Read-Only":Dynamic-Sections-Are-Read-Only
-*** "Eliminate Copy Relocations":Eliminate -Copy-Relocations
-*** "Constructor List":Constructor-List
-*** "Default linking":Default-linking
+*** "Entry Symbol":#Entry-Symbol
+*** "Small Data Model Symbol":#Small-Data-Model-Symbol
+*** "PPC marker":#PPC-marker
+*** "Additional Information":#Additional-Information
+** "Relocation Types":#Relocation-Types
+*** "PPC-AmigaOS Specific Relocations":#PPC-AmigaOS-Specific-Relocations
+* "Target specific":#Target-specific
+** "Base Relative Address Model":#Base-Relative-Address-Model
+** "Specific strip operation":#Specific-strip-operation
+** "Other Oddities":#Other-Oddities
+*** "Pointer Equality":#Pointer-Equality
+*** "Keep Unused Section Symbol":#Keep-Unused-Section-Symbol
+*** "GOT Is Marked as Executable":#GOT-Is-Marked-as-Executable
+*** "Dynamic Sections Are Read-Only":#Dynamic-Sections-Are-Read-Only
+*** "Eliminate Copy Relocations":#Eliminate-Copy-Relocations
+*** "Constructor List":#Constructor-List
+*** "Default linking":#Default-linking
 
 h2. Preface
 
@@ -78,9 +79,9 @@ h2. Object Files
 
 h3. ELF Header
 
-The @e_ident[EI_OSABI]@ member of the ELF Header *cannot* identify the target operation system ABI, because @ppc-amigaos@ has not been assigned a dedicated value. Thus, this value is ignored to identify an object file for @ppc-amigaos@. Instead, a marker symbol is used. See chapter "Marker Symbols":#Marker%20Symbols for further information.
+The @e_ident[EI_OSABI]@ member of the ELF Header *cannot* identify the target operation system ABI, because @ppc-amigaos@ has not been assigned a dedicated value. Thus, this value is ignored to identify an object file for @ppc-amigaos@. Instead, a marker symbol is used. See chapter "Marker Symbols":#Marker-Symbols for further information.
 
-As know, currently the dynamic linker does ignore this field and the marker symbol. It just assumes the loaded object file is for the @ppc-amigaos@ target. Hence the marker and _targetOS_ field is just used by the linker and its tool.
+As know, currently the dynamic linker does ignore this field and the marker symbol. It just assumes the loaded object file is for the @ppc-amigaos@ target. Hence the marker and _targetOS_ field is just used by a linker and its tool.
 
 The @entry@ member of the ELF Header has a fixed start address of 0x01000000. Even that it is not needed for @ppc-amigaos@, because all programs run in a shared address model. Thus, during loading the program always gets relocated. So, the start address will never fit. Instead, the dynamic linker uses the @_start@ symbol to find the entry point from where the process starts executing.
 
@@ -155,7 +156,7 @@ For the @ppc-amigaos@ specific address model baserel, target specific relocation
 |=. R_PPC_AMIGAOS_BREL_HI | @212@   | @half16@ |  @(val >> 16) & 0xFFFF@ |
 |=. R_PPC_AMIGAOS_BREL_HA | @213@   | @half16@ |  @{(val >> 16) & 0xFFFF) + {{val & 0x8000) >> 15 )@ |
 
-Sursprisingly it uses the base address of the @.data@ section and not the symbol @_DATA_BASE_@, which should be identical.
+Surprisingly it uses the base address of the @.data@ section and not the symbol @_DATA_BASE_@, which should be identical.
 There is also a function in elf.library (CopyDataSegment()), which can be used to make new copies for BREL-addressing. This was meant to be useful in reentrant programs or shared libraries.
 
 h2. Target specific
@@ -163,20 +164,29 @@ h2. Target specific
 h3. Base Relative Address Model
 
 Like the small data address model but uses the register @r2@ to store the base address, and uses 32-bit offsets. The offsets are calculated relative to the start of the data segment, or symbol @_DATA_BASE_@.
-It seems that this adress model is broken, because the register @r2@ has been abused for other features, which interferes with the base realtive address model. Rumors are curculating that @r2@ has been used for tasks stuff and/or sobjs support.
+It seems that this address model is broken, because the register @r2@ has been abused for other features, which interferes with the base relative address model. Rumors are curculating that @r2@ has been used for tasks stuff and/or sobjs support.
 
 h3. Specific strip operation
 
-The default implementation of the @--strip-all@ parameter, does remove all symbols from the output file. As mentioned in the chapter "Marker Symbols"#Marker-Symbols this needs to adjust for the @ppc-amigaos@ target. The mention symbols from the chapter must survive a strip run. Additional during a @--strip-all@ run undefined symbols are kept too.
+The strip operations provided by binutils ld linker, like @--strip-all@, does remove all symbols from the output file. As mentioned in the chapter "Marker Symbols":#Marker-Symbols this needs to adjust for the @ppc-amigaos@ target. The mention symbols from the chapter must survive a strip run. Additional during a @--strip-all@ run undefined symbols are kept too.
 
-Furthermore, there is a @ppc-amigaos@ target specific strip operation named @--strip_unneeded_rel_relocs@. This option can be explicitly called, which requires a @--strip-all@ run. If enabled as the name states, it removes unneeded relative relocations. Disabled by default.
+Furthermore binutils ld provides a @ppc-amigaos@ target specific strip operation named @--strip_unneeded_rel_relocs@. This option can be explicitly called, which requires a @--strip-all@ (adjusted for @ppc-amigaos@) run. If enabled as the name states, it removes unneeded relative relocations. Disabled by default.
 
 From a comment:
 If the symbol refers to a stripped section, we still want to keep it, e.g., _SDA_BASE_ TODO: We should perhaps output a warning or add another option to trigger this behavior. FIXME: The section to which symbol refers must be adjusted as well.
 
+h4. Additional Information
+
+The other present linker for @ppc-amigaos@ is "vlink":http://sun.hasenbraten.de/vlink/, which offers the follwoing strip operations:
+
+-S strip all debugger symbols
+-s strip all symbols (except protected ones)
+-X strip local symbols that start with the letters 'L' or 'l', or with a dot
+-x strip all local symbols
+
 h4. References:
 
- * "Comment #304 of thread 'gcc 9 and 10'"https://www.amigans.net/modules/newbb/viewtopic.php?post_id=142371#forumpost142371"
+ * "Comment #304 of thread 'gcc 9 and 10'":https://www.amigans.net/modules/newbb/viewtopic.php?post_id=142371#forumpost142371"
 
 h2. Other Oddities
 
@@ -193,17 +203,24 @@ h3. GOT Is Marked as Executable
 
 The GOT is marked to be executable for the @ppc-amigaos@ target. That is in common with the @ppc-vxworks@ target, thus something which even is required by other targets. The explanation for the @pcc-vxworks@ target is that the GOT can contained the @blrl@ instruction. The only difference to @pcc-vxworks@ target is, that its additional flag the section with @SEC_CODE@. Which somehow makes sense. I don't know if that is really the same reason for @ppc-amigaos@ having it that way, or if there is another reason to have executable.
 
+Frank Wille confirms that the GOT contains @blrl@ instructions, but he isn't sure why, or whether it is ever called.
+
 h3. Dynamic Sections Are Read-Only
 
-If the target is @ppc-amigaos@ all ??TODO:verifiy?? dynamic section in the out file are flagged being read only. Why?
+If the target is @ppc-amigaos@ all dynamic section in the out file are flagged being read only. It probably wouldn't hurt to make it read-only, as there is no reason to write to it. But writing to it would be an error anyway. It doesn't matter that much. NetBSD defines it writable.
 
 h3. Eliminate Copy Relocations
 
-For the target @ppc-amigaos@ the elimination of copy relocations is disabled? This is even true for the @ppc-vxworks@ target, which in a comment even states that it cannot have dynamic relocations (other than copy and jump slot relocations) in an executable) Why? What are copy relocations. Hint @ELIMINATE_COPY_RELOCS@
+Copy relocations are needed for the following scenario:
+An executable is linked with a shared object and accesses (which also means writing!) data variables from this shared object. It cannot modify this data directly, because there will be conflicts with multiple processes linked to the same shared object in memory, all manipulating the shared object's data.
+The technical solution is:
+The linker allocates space in the executable's .bss (or .sbss) section for a copy of that data. It also generates an @R_COPY@ relocation, so that initialized data is copied (by the dynamic linker) from the shared object on startup into the executable's .bss space.
+
+For the target @ppc-amigaos@ the elimination of copy relocations is disabled, to support that use case. It probably not wide used, or even used at all. So theoretically it could be enabled.
 
 h3. Constructor List
 
-The @ldctor_build_sets@ method in @ldctor.c:198@ is used by the linker to build the constructor list. For the target is @ppc-amigaos@ it always performed to build the list, even for already defined symbols. Which might happen if it is called from collect, and thus the sets may already have been built.
+The @ldctor_build_sets@ method in @ldctor.c:198@ is used by the linker to build the constructor list. For the target @ppc-amigaos@ it is always performed to build the list, even for already defined symbols. Which might happen if it is called from collect, and thus the sets may already have been built.
 
 Constructors must be relocatable for the @ppc-amigaos@ target.
 
