@@ -17,6 +17,7 @@ From frank (vbcc) comments:
 - added information about Baserel & Relocations |
 |=. 1.7     | 2023-12-25 | migthmax | Updated Special Sections chapter regarding _.rodata_ section with information from Joerg and Oliver |
 |=. 1.8     | 2024-01-07 | migthmax | Clarified some information with information from Frank Wille and fixed internal links |
+|=. 1.9     | 2024-07-28 | migthmax | Added information about the entry point an its function signature |
 
 h1. Table of content
 
@@ -129,6 +130,12 @@ h4. Entry Symbol
 
 The symbol @_start@ symbol is used to determine the entry point of the executable. That is needed because on @ppc-amigaos@, all executable shares the same address space, thus the assumed entry point from the ELF header might be taken by another executable. At the same time this means that all executables are relocated during the loading by the dynamic linker.  Furthermore, the strip command isn't allowed to strip relocations and symbols which are needed by @ppc-amigaos@.
 
+The entry point of the executable si defined as the floowing
+
+@int _start(STRPTR argstring, int32 arglen, struct Library *sysbase)@
+
+As you see under AmogaOS4 the address of the @IExec@ library is supplied, thus no hard access to address @0x04@ is needed any more. Actually it is discouraged to do so, because the handling of an read to that address is costly.
+
 h4. Small Data Model Symbol
 
 The symbol @_SDA_BASE_@ defines the small data area base. An address relative to which all data is accessed with 16bit offset. The address is stored in register r13. This symbol is only needed if the executable is compiled to use the small data model, which is enabled with @-msdata@ for the gcc. It has the limitation that the data must fit within 64k. On the @ppc-amigaos@ target even exits another addressing schema, named shortened baserel, which works in a similar way like the small data model, but doesn't have the limitation of that data must fit within 64k. Probably the small data model even work with sobjs file, and the baserel model might not. 
@@ -146,7 +153,7 @@ h3. Relocation Types
 
 h4. PPC-AmigaOS Specific Relocations
 
-For the @ppc-amigaos@ specific address model baserel, target specific relocation are needed, which are based upon the @.data@ section, see "Base Relative Address Model":Base-Relative-Address-Model fro more information:
+For the @ppc-amigaos@ specific address model baserel, target specific relocation are needed, which are based upon the @.data@ section, see "Base Relative Address Model":Base-Relative-Address-Model for more information:
 
 <pre><code>BREL relocation = Symbol + Addend - .data</code></pre>
 
