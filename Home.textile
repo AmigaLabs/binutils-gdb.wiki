@@ -18,6 +18,7 @@ From frank (vbcc) comments:
 |=. 1.7     | 2023-12-25 | migthmax | Updated Special Sections chapter regarding _.rodata_ section with information from Joerg and Oliver |
 |=. 1.8     | 2024-01-07 | migthmax | Clarified some information with information from Frank Wille and fixed internal links |
 |=. 1.9     | 2024-07-28 | migthmax | Added information about the entry point an its function signature |
+|=. 1.10    | 2025-03-27 | migthmax | Specified the more concrete _ExecBase_ as Library parameter for the entry symbol _start  |
 
 h1. Table of content
 
@@ -132,7 +133,7 @@ The symbol @_start@ symbol is used to determine the entry point of the executabl
 
 The entry point of the executable si defined as the floowing
 
-@int _start(STRPTR argstring, int32 arglen, struct Library *sysbase)@
+@int _start(STRPTR argstring, int32 arglen, struct ExecBase *sysbase)@
 
 As you see under AmogaOS4 the address of the @IExec@ library is supplied, thus no hard access to address @0x04@ is needed any more. Actually it is discouraged to do so, because the handling of an read to that address is costly.
 
